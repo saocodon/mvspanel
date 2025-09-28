@@ -1,0 +1,39 @@
+<div id="login-form">
+<h1>M.V.S Database</h1>
+<form method="post">
+  {% csrf_token %}
+  <input type="text" name="username" placeholder="Username" required><br><br>
+  <input type="password" name="password" placeholder="Password" required><br><br>
+  <button type="submit">Login</button><br>
+  {% if error %}<p>{{ error }}</p>{% endif %}
+</form>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+body
+{
+  background: #f9f9f9;
+  font-family: "Roboto", "Segoe UI", Arial, sans-serif;
+}
+input
+{
+	width: 100%;
+	padding: 10px;
+	font-family: "Roboto", "Segoe UI", Arial, sans-serif;
+	font-size: 16px;
+}
+button
+{
+	padding: 10px;
+	font-family: "Roboto", "Segoe UI", Arial, sans-serif;
+}
+#login-form
+{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  text-align: center;
+}
+</style>

@@ -1,0 +1,8 @@
+<form id="create-clinic-form">
+  {% csrf_token %}
+  {{ clinic_form.as_p }}
+  {{ address_form.as_p }}
+  <div style="text-align:right; margin-top:10px;">
+    <button type="submit">Save</button>
+  </div>
+</form>

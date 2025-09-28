@@ -1,0 +1,269 @@
+<a href="{% url 'logout' %}">Logout</a>
+
+<div style="text-align: center">
+	<h1>Dental List</h1>
+	<a href="#" id="create-btn">Create new</a>
+</div>
+<br><br>
+
+<table border="1" id="clinic-table" style="border-collapse: collapse">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Phone</th>
+      <th>Email</th>
+	  <th>Owner</th>
+      <th>Address</th>
+      <th>Locality</th>
+      <th>
+        <select id="city-filter">
+          <option value="">-- City --</option>
+        </select>
+      </th>
+      <th>
+        <select id="area-filter">
+          <option value="">-- Administrative area --</option>
+        </select>
+      </th>
+      <th>Postal code</th>
+      <th>
+        <select id="country-filter">
+          <option value="">-- Country --</option>
+          {% for code, name in countries %}
+          <option value="{{ code }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </th>
+	  <th>Notes</th>
+      <th colspan="2">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td colspan="11">No dentals found.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- Edit Modal -->
+<div id="edit-modal" style="display:none; position:fixed; top:20%; left:50%; transform:translateX(-50%);
+    background:#fff; padding:20px; border:1px solid #ccc; z-index:1000; width:400px;">
+  <div class="modal-body"></div>
+  <div style="text-align:right; margin-top:10px;">
+    <button id="edit-close">Close</button>
+  </div>
+</div>
+
+<!-- Create Modal -->
+<div id="create-modal" style="display:none; position:fixed; top:20%; left:50%; transform:translateX(-50%);
+    background:#fff; padding:20px; border:1px solid #ccc; z-index:1000; width:400px;">
+  <div class="modal-body"></div>
+  <div style="text-align:right; margin-top:10px;">
+    <button id="create-close">Close</button>
+  </div>
+</div>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+select, option, button
+{
+  font-family: "Roboto", "Segoe UI", Arial, sans-serif; 
+}
+
+body
+{
+  background: #f9f9f9;
+  font-family: "Roboto", "Segoe UI", Arial, sans-serif;
+}
+
+table {
+  border-collapse: collapse; /* Gộp viền cho gọn */
+  width: 100%;              /* Bảng full chiều ngang */
+  font-size: 14px;
+  text-align: left;
+}
+
+th, td, select, option {
+  border: 1px solid #ddd;
+  padding: 5px 9px;       /* Tạo khoảng cách trong ô */
+  max-width: 200px;
+}
+
+th {
+  background-color: #f4f4f4; /* Nền nhạt cho header */
+  font-weight: 600;
+  text-align: center;
+}
+
+tr:nth-child(even) {
+  background-color: #fafafa; /* Tạo màu xen kẽ */
+}
+
+tr:hover {
+  background-color: #f1f7ff; /* Hiệu ứng hover */
+}
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+function fetchClinics() {
+    var country = $("#country-filter").val();
+    var admin_area = $("#area-filter").val();
+    var city = $("#city-filter").val();
+
+    $.ajax({
+        url: "{% url 'search_clinics' %}",
+        data: {'country': country, 'admin_area': admin_area, 'city': city},
+        success: function(data){
+            var tbody = $("#clinic-table tbody");
+            tbody.empty();
+            if(data.length){
+                data.forEach(function(clinic){
+                    var row = '<tr>'
+                        + '<td>' + clinic.name + '</td>'
+                        + '<td>' + (clinic.phone||'') + '</td>'
+                        + '<td>' + (clinic.email||'') + '</td>'
+						+ '<td>' + (clinic.owner||'') + '</td>'
+                        + '<td>' + (clinic.address.address_line1||'') + ' ' + (clinic.address.address_line2||'') + '</td>'
+                        + '<td>' + (clinic.address.locality||'') + '</td>'
+                        + '<td>' + (clinic.address.city||'') + '</td>'
+                        + '<td>' + (clinic.address.administrative_area||'') + '</td>'
+                        + '<td>' + (clinic.address.postal_code||'') + '</td>'
+                        + '<td>' + (clinic.address.country_name||'') + '</td>'
+						+ '<td style="white-space: pre-line;">' + (clinic.notes||'') + '</td>'
+                        + "<td><a href='#' class='edit-btn' data-id='" + clinic.id + "'>Edit</a></td>"
+                        + "<td><a href='#' class='delete-btn' data-id='" + clinic.id + "'>Delete</a></td>"
+                        + '</tr>';
+                    tbody.append(row);
+                });
+            } else {
+                tbody.append('<tr><td colspan="11">No dentals found.</td></tr>');
+            }
+        }
+    });
+}
+
+// Filters
+$("#country-filter").change(function(){
+    var country = $(this).val();
+    if(country){
+        $.ajax({
+            url: "{% url 'get_area_and_cities' %}",
+            data: {'country_code': country},
+            success: function(data){
+                var area = $("#area-filter");
+                var city = $("#city-filter");
+                area.empty().append('<option value="">-- Administrative area --</option>');
+                city.empty().append('<option value="">-- City --</option>');
+                data.areas.forEach(a => area.append('<option value="'+a+'">'+a+'</option>'));
+                area.change(function(){
+                    var sel = $(this).val();
+                    city.empty().append('<option value="">-- City --</option>');
+                    if(sel && data.cities[sel]){
+                        data.cities[sel].forEach(c => city.append('<option value="'+c+'">'+c+'</option>'));
+                    }
+                    fetchClinics();
+                });
+                fetchClinics();
+            }
+        });
+    } else {
+        $("#area-filter").html('<option value="">-- Administrative area --</option>');
+        $("#city-filter").html('<option value="">-- City --</option>');
+        fetchClinics();
+    }
+});
+$("#city-filter, #area-filter").change(fetchClinics);
+
+// Delete
+$(document).on('click', '.delete-btn', function(e){
+    e.preventDefault();
+    if(!confirm("Are you sure to delete?")) return;
+    var id = $(this).data('id');
+    $.ajax({
+        url: '/clinics/' + id + '/delete/',
+        type: 'POST',
+        data: {'csrfmiddlewaretoken': '{{ csrf_token }}'},
+        success: fetchClinics
+    });
+});
+
+// Edit modal
+$(document).on('click', '.edit-btn', function(e){
+    e.preventDefault();
+    var id = $(this).data('id');
+    $.ajax({
+        url: '/clinics/' + id + '/get-form/',
+        success: function(data){
+            $("#edit-modal .modal-body").html(data.form_html);
+            // Thêm hidden input chứa id
+            if(!$("#edit-clinic-id").length){
+                $("#edit-modal .modal-body").append('<input type="hidden" id="edit-clinic-id" name="id" value="'+id+'">');
+            } else {
+                $("#edit-clinic-id").val(id);
+            }
+            $("#edit-modal").show();
+        }
+    });
+});
+
+$("#edit-close").click(function(){ $("#edit-modal").hide(); });
+
+// Submit Edit form via AJAX
+$(document).on('submit', '#edit-clinic-form', function(e){
+    e.preventDefault();
+    var form = $(this);
+    var id = $("#edit-clinic-id").val();
+    $.ajax({
+        url: '/clinics/' + id + '/edit/',
+        type: 'POST',
+        data: form.serialize(),
+        success: function(data){
+            if(data.success){
+                $("#edit-modal").hide();
+                fetchClinics();
+            } else {
+                $("#edit-modal .modal-body").html(data.form_html);
+            }
+        }
+    });
+});
+
+// Mở modal Create
+$("#create-btn").click(function(e){
+    e.preventDefault();
+    $.ajax({
+        url: "{% url 'clinic_create' %}",  // view trả về form create HTML
+        success: function(data){
+            $("#create-modal .modal-body").html(data.form_html);
+            $("#create-modal").show();
+        }
+    });
+});
+
+// Close modal
+$("#create-close").click(function(){ $("#create-modal").hide(); });
+
+// Submit Create form via AJAX
+$(document).on('submit', '#create-clinic-form', function(e){
+    e.preventDefault();
+    var form = $(this);
+    $.ajax({
+        url: "{% url 'clinic_create' %}",  // cùng URL với view create
+        type: 'POST',
+        data: form.serialize(),
+        success: function(data){
+            if(data.success){
+                $("#create-modal").hide();
+                fetchClinics(); // reload table theo filter hiện tại
+            } else {
+                $("#create-modal .modal-body").html(data.form_html); // show lỗi form
+            }
+        }
+    });
+});
+
+
+// Load table on page ready
+$(document).ready(fetchClinics);
+</script>

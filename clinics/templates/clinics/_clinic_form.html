@@ -1,0 +1,7 @@
+<form id="edit-clinic-form">
+  {% csrf_token %}
+  <input type="hidden" name="id" value="{{ clinic.id }}">
+  {{ clinic_form.as_p }}
+  {{ address_form.as_p }}
+  <button type="submit">Save</button>
+</form>
